@@ -96,6 +96,8 @@
       // how many months older you are than your spouse (negative if younger)
       spOffset: (spBy - by) * 12 + (spBm - bm),
       survivor: radio("surv"),
+      othPen: Math.max(0, val("oth-pen")), othAge: Math.max(40, Math.round(val("oth-age"))) * 12, need: Math.max(0, val("need")),
+      milMonths: Math.max(0, Math.round(val("mil-y"))) * 12 + Math.min(11, Math.max(0, Math.round(val("mil-m")))), milPay: Math.max(0, val("mil-pay")),
       retMonths: Math.max(0, Math.round(val("ret-y"))) * 12 + Math.min(11, Math.max(0, Math.round(val("ret-m")))),
       claimMonths: claimChoice
     };
@@ -271,7 +273,7 @@
       name: "FERS", savingsName: "TSP", savingsLong: "TSP account", pensionLabel: "FERS annuity", pensionWord: "annuity",
       infoEarly: "fers-mra", infoFormula: "fers-formula", infoSurv: "fers-survivor",
       pension: function (inp, retMonths) {
-        var svc = inp.fSvcNow + workYears(inp, retMonths);
+        var svc = inp.fSvcNow + workYears(inp, retMonths) + (inp.milPay > 0 ? inp.milMonths / 12 : 0);
         var p = FERS.calcPension({ ageMonths: retMonths, svc: svc, sickHours: inp.sickHours, high3: inp.high3, by: inp.by, special: inp.special, survivor: inp.married ? inp.survivor : "none" });
         p.svc = svc; p.monthsEarly = p.el.reduceMonths; p.full = p.eligible && p.reduce === 0;
         return p;
@@ -299,7 +301,7 @@
       who: function (inp) { return inp.special ? "FERS special provisions" : "FERS"; },
       mathSteps: function (inp, p, years) {
         var out = [
-          li("Service at retirement: " + num(p.svc, 2) + " years", num(inp.fSvcNow, 2) + " years today + " + num(years, 2) + " more years of work" + (p.sickMonths ? ", plus " + p.sickMonths + " months of unused sick leave (" + num(inp.sickHours, 0) + " hours ÷ about " + num(FERS.SICK_HOURS_PER_MONTH, 0) + " hours a month)" : "") + ". OPM drops partial months, so we count " + p.months + " months.", srcLink("fers-law", "5 U.S.C. 8415")),
+          li("Service at retirement: " + num(p.svc, 2) + " years", num(inp.fSvcNow, 2) + " years today + " + num(years, 2) + " more years of work" + (inp.milPay > 0 && inp.milMonths ? " + " + inp.milMonths + " months of military service you'd buy back" : "") + (p.sickMonths ? ", plus " + p.sickMonths + " months of unused sick leave (" + num(inp.sickHours, 0) + " hours ÷ about " + num(FERS.SICK_HOURS_PER_MONTH, 0) + " hours a month)" : "") + ". OPM drops partial months, so we count " + p.months + " months.", srcLink("fers-law", "5 U.S.C. 8415")),
           li("Retirement type: " + p.el.kind, p.el.rule, srcLink("fers-elig", "FERS eligibility")),
           li("Multiplier: " + p.mult, inp.special ? "Special provisions pay 1.7% of your high-3 for each of your first 20 years and 1% for each year after." : (p.mult === "1.1%" ? "You'd retire at 62 or older with at least 20 years, so the multiplier is 1.1%." : "FERS pays 1% of your high-3 for each year of service. Retiring at 62 or older with 20 years raises it to 1.1%."), srcLink("fers-comp", "FERS computation")),
           li("Annuity before any reduction: " + usd2(p.unreduced) + " a month", usd(inp.high3) + " high-3 × " + p.mult + " × " + num(p.yrs, 2) + " years ÷ 12", srcLink("fers-comp", "FERS computation"))
@@ -348,6 +350,26 @@
     leavesOut: "raises, PERSI cost-of-living increases (the PAA), different multipliers for service before July 2000, mixed general and police or fire service, sick leave for insurance, and the Choice 401(k) Plan unless you enter it as savings.",
     site: "Ask through your myPERSI account, or call PERSI at <span class=\"phone\">800-451-8228</span>."
   });
+  // Any other pension: the member types in the monthly amount from their own system's estimate.
+  SYSTEMS.other = {
+    name: "your pension", agency: "your retirement system", savingsName: "savings", savingsLong: "savings account", pensionLabel: "pension", pensionWord: "pension",
+    infoEarly: "compare-dates", infoFormula: "timeline", infoSurv: "spouse",
+    pension: function (inp, retMonths) {
+      var ok = retMonths >= inp.othAge;
+      return { eligible: ok, monthly: inp.othPen, single: inp.othPen, formulaMonthly: inp.othPen, svc: 0, monthsEarly: 0, full: true, factor: 1, steps: [], opt: { name: "the option in your estimate", known: false, how: "" }, optUnknown: false, survivorMonthly: null, earliestText: "" };
+    },
+    savings: function (inp, retMonths) { return DRS.calcAccount({ balance: inp.xBal, monthlyPay: inp.xPay, pct: inp.xPct, years: workYears(inp, retMonths), ret: inp.xRet }); },
+    supplement: function () { return null; },
+    tooEarly: function (inp) { return "You said your pension can start at " + ageTxt(inp.othAge) + " at the earliest."; },
+    cutText: function () { return null; },
+    survivorChoices: function () { return [{ id: "single", label: "Use the amount I entered", desc: "Your own estimate already reflects the payment option you picked." }]; },
+    who: function () { return "Your pension"; },
+    mathSteps: function (inp) { return [li("Pension: " + usd2(inp.othPen) + " a month", "The amount you entered from your retirement system's estimate. We use the same amount at every retirement age, so ask your system for an estimate at each age you're considering.", null)]; },
+    savingsSteps: function (inp, s) { return SYSTEMS.calpers.savingsSteps(inp, s); },
+    sources: function () { return []; },
+    leavesOut: "raises, cost-of-living increases, and how your own pension changes if you retire earlier or later (we use the amount you entered at every age).",
+    nextSteps: function () { return ["<li><strong>Ask your retirement system for estimates at two or three ages.</strong> That shows what each extra year of work adds.</li>"]; }
+  };
   function sys(inp) { return SYSTEMS[inp.system] || SYSTEMS.pers; }
 
   // ---------- the plan ----------
@@ -409,10 +431,12 @@
     var s = ["birth", "system"], system = radio("system");
     if (system === "fers") s = s.concat(["fers-job", "fers-svc", "fers-pay", "fers-tsp"]);
     else if (system === "drs") s = s.concat(["drs-plan", "drs-svc", "drs-pay", "drs-acct"]);
+    else if (system === "other") s = s.concat(["other-pen", "x-acct"]);
     else if (system === "calpers" || system === "calstrs" || system === "persi") s = s.concat([{ calpers: "cp-plan", calstrs: "cs-plan", persi: "id-plan" }[system], "x-svc", "x-pay", "x-acct"]);
     else { s = s.concat(["pers-group", "pers-svc", "pers-pay", "pers-iap"]); if (radio("plan") !== "OPSRP") s.push("pers-acct"); }
     s = s.concat(["ss", "spouse", "retire"]);
     if (radio("ssmode") !== "none") s.push("claim");
+    s.push("need");
     return s;
   }
   function showStep(n, focus) {
@@ -440,7 +464,7 @@
     $("drs-pay-h").firstChild.nodeValue = "What's your average yearly pay in your best " + (p1 ? "2" : "5") + " years in a row?";
     $("drs-acct-h").firstChild.nodeValue = p3 ? "What's in your Plan 3 investment account?" : "Do you have other retirement savings, like DCP?";
     var xs = SYSTEMS[radio("system")];
-    if (xs && xs.agency && $("x-svc-h")) {
+    if (xs && xs.agency && radio("system") !== "other" && $("x-svc-h")) {
       var sysName = radio("system");
       $("x-svc-h").firstChild.nodeValue = "How many years of " + xs.agency + " service do you have?";
       $("x-pay-h").firstChild.nodeValue = sysName === "persi" ? "What's your average yearly pay over your best 42 months in a row?" : sysName === "calstrs" ? "What's your average yearly pay in your best 3 years in a row?" : "What's your average yearly pay in your best 1 or 3 years in a row?";
@@ -528,7 +552,7 @@
     stText.insertAdjacentHTML("beforeend", info(S.infoEarly));
 
     var more = [];
-    more.push("<p>By then you'd have about " + yrsTxt(Math.round(p.svc * 10) / 10) + " of service." + info(S.infoFormula) + "</p>");
+    if (inp.system !== "other") more.push("<p>By then you'd have about " + yrsTxt(Math.round(p.svc * 10) / 10) + " of service." + info(S.infoFormula) + "</p>");
     if (p.optUnknown) more.push("<p><strong>About your payment option:</strong> these amounts are for the option that pays only you. " + p.opt.name + " pays less while you're alive. " + p.opt.how + info(S.infoSurv) + "</p>");
     if (p.usesMM) more.push("<p><strong>Money Match pays you more.</strong> Your member account would give " + usd(p.mm.monthly) + " a month, compared with " + usd(p.formulaMonthly) + " from the Full Formula, so we use Money Match." + info("money-match") + "</p>");
     if (sup) more.push("<p>From retirement until age 62 you'd also get a <strong>FERS supplement</strong> of about " + usd(sup.monthly) + " a month, which bridges the gap until Social Security." + info("supplement") + "</p>");
@@ -581,7 +605,7 @@
       var survPension = p.survivorMonthly || 0;
       var sTotal = survPension + sp.survivorSS;
       var agency = S.agency || (inp.system === "drs" ? "DRS" : "PERS");
-      var unknownLine = p.optUnknown ? "<li>" + pctTxt(p.opt.survivorShare) + " of your reduced " + agency + " pension, for life. " + agency + " figures the reduction from both your ages, so the exact amount comes from " + "a " + agency + " estimate.</li>" : null;
+      var unknownLine = inp.system === "other" ? "<li>Whatever survivor payment your pension's payment option provides. Your retirement system's estimate shows it.</li>" : p.optUnknown ? "<li>" + pctTxt(p.opt.survivorShare) + " of your reduced " + agency + " pension, for life. " + agency + " figures the reduction from both your ages, so the exact amount comes from " + "a " + agency + " estimate.</li>" : null;
       $("surv-body").innerHTML = "<p>Your " + S.pensionWord + " and your Social Security would stop. Your spouse would " + (unknownLine ? "get" : "have about <strong>" + usd(sTotal) + " a month</strong>") + ":</p><ul style=\"margin:0;padding-left:1.3rem;display:grid;gap:.3rem\">" +
         (unknownLine || "<li>" + (survPension > 0 ? usd(survPension) + " a month from your " + (S.name === "FERS" ? "survivor annuity" : "pension (" + p.opt.name + ")") : "Nothing from your " + S.pensionWord + ", because the payment option you picked pays only you") + "</li>") +
         "<li>" + usd(sp.survivorSS) + " a month from Social Security: the larger of their own benefit and yours, if they're at full retirement age " + srcLink("survivor", "(survivor rules)") + "</li></ul>" +
@@ -642,17 +666,21 @@
       ans.push("Washington " + S.who(inp) + (inp.dplan === "P1" ? "" : inp.dhire === "before" ? ", started before May 1, 2013" : ", started May 1, 2013 or later") + ", " + num(inp.dSvcNow, 1) + " years of service so far");
       ans.push("Average yearly pay " + usd(inp.dafc));
       ans.push((inp.dplan === "P3" ? "Plan 3 account" : "Other savings") + " balance " + usd(inp.dBal) + ", monthly pay " + usd(inp.dPay) + ", you put in " + num(inp.dPct, 1) + "%, growth " + num(inp.dRet * 100, 1) + "% a year");
+    } else if (inp.system === "other") {
+      ans.push("Another public pension: " + usd(inp.othPen) + " a month, earliest start at " + ageTxt(inp.othAge));
+      ans.push("Savings balance " + usd(inp.xBal) + ", monthly pay " + usd(inp.xPay) + ", you put in " + num(inp.xPct, 1) + "%, growth " + num(inp.xRet * 100, 1) + "% a year");
     } else if (S.agency) {
       ans.push(S.who(inp) + ", " + num(inp.xSvcNow, 1) + " years of service so far");
       ans.push("Average yearly pay " + usd(inp.xfc));
       ans.push("Savings balance " + usd(inp.xBal) + ", monthly pay " + usd(inp.xPay) + ", you put in " + num(inp.xPct, 1) + "%, growth " + num(inp.xRet * 100, 1) + "% a year");
     } else {
-      ans.push(S.who(inp) + ", " + num(inp.fSvcNow, 1) + " years of service so far" + (inp.sickHours ? ", " + num(inp.sickHours, 0) + " hours of sick leave" : ""));
+      ans.push(S.who(inp) + ", " + num(inp.fSvcNow, 1) + " years of service so far" + (inp.sickHours ? ", " + num(inp.sickHours, 0) + " hours of sick leave" : "") + (inp.milPay > 0 && inp.milMonths ? ", " + inp.milMonths + " months of military service to buy back" : ""));
       ans.push("High-3 average pay " + usd(inp.high3));
       ans.push("TSP balance " + usd(inp.tspBal) + ", monthly pay " + usd(inp.tspPay) + ", you put in " + num(inp.tspPct, 1) + "%, growth " + num(inp.tspRet * 100, 1) + "% a year");
     }
     ans.push(inp.ssMode === "none" ? "No Social Security" : inp.ssMode === "stmt" ? "Social Security at full retirement age (from statement): " + usd(inp.ssStmt) : "Social Security estimated from pay of " + usd(inp.ssPay) + " a year over " + num(inp.ssYrs, 0) + " years so far");
     if (sp) ans.push("Spouse born " + MONTHS[inp.spBm - 1] + " " + inp.spBy + ", own Social Security " + usd(inp.spSS) + " at full retirement age");
+    if (inp.need) ans.push("You need about " + usd(inp.need) + " a month");
     ans.push("Retire at " + ageTxt(inp.retMonths) + (hasSS ? ", start Social Security at " + ageTxt(ss.claim) : ""));
     $("answers").innerHTML = ans.map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
@@ -693,7 +721,17 @@
     var srcIds = S.sources(inp).concat(["pia", "cbb", "fra", "early", "delay", "credits", "working", "fairness"]).concat(sp ? ["spouse", "survivor", "survivor-limit"] : []).concat(["medicare"]);
     $("sources").innerHTML = srcIds.map(function (id) { return '<li id="src-' + id + '"><a href="' + SOURCES[id][0] + '" target="_blank" rel="noopener">' + SOURCES[id][1] + "</a></li>"; }).join("");
 
+    // Does income cover what you need?
+    var tagEl = $("r-tag"), low = Math.min(atRet, full);
+    if (inp.need > 0) {
+      var v = low >= inp.need ? ["Yes, it looks like you can", "yes"] : full >= inp.need ? ["Yes, with a gap to cover", "close"] : full >= inp.need * 0.9 ? ["Close", "close"] : ["Not yet", "no"];
+      tagEl.textContent = v[0]; tagEl.className = "verdict-tag " + v[1]; tagEl.hidden = false;
+      var gap = full - inp.need;
+      more.unshift("<p><strong>You said you need " + usd(inp.need) + " a month.</strong> " + (gap >= 0 ? "Once everything has started you'd have about " + usd(gap) + " a month to spare" + (atRet < inp.need ? ", but until then you'd be " + usd(inp.need - atRet) + " a month short, so plan to cover that gap from savings" : "") + "." : "You'd be about " + usd(-gap) + " a month short even once everything has started. Compare later dates below, or see how long your savings would last.") + " These amounts are before taxes.</p>");
+      $("r-more").innerHTML = more.join("");
+    } else tagEl.hidden = true;
     if (window.SiteInfo) window.SiteInfo.tidy();
+    document.dispatchEvent(new CustomEvent("plan:shown", { detail: { inp: inp, plan: plan, S: S, full: full, atRet: atRet, claim: claim, dateAt: function (m) { return dateAt(inp, m); } } }));
     $("intro").hidden = true; $("wizard").hidden = true; $("results").hidden = false;
     window.scrollTo(0, 0);
     save();
@@ -728,6 +766,7 @@
   $("form").addEventListener("submit", function (e) { e.preventDefault(); });
 
   var FIELDS = ["birth-m", "birth-y", "xsvc", "xfc", "xacct-bal", "xacct-pay", "xacct-pct", "xacct-ret", "dsvc", "dafc", "dacct-bal", "dacct-pay", "dacct-pct", "dacct-ret", "svc", "sal1", "sal2", "sal3", "iap-bal", "iap-sal", "iap-ret", "acct-bal", "fsvc", "sick", "high3", "tsp-bal", "tsp-pay", "tsp-pct", "tsp-ret", "ss-stmt", "ss-pay", "ss-yrs", "sp-m", "sp-y", "sp-ss", "ret-y", "ret-m"];
+  FIELDS = FIELDS.concat(["oth-pen", "oth-age", "need", "mil-y", "mil-m", "mil-pay"]);
   var RADIOS = ["system", "plan", "cls", "cpform", "csform", "idcls", "dplan", "dhire", "fjob", "ssmode", "sscont", "married", "surv"];
   function snapshot() {
     var o = { claim: claimChoice };
@@ -753,7 +792,7 @@
 
   restore();
   // ?system=fers, drs, calpers, calstrs or persi (from the system pages and guides) picks the system.
-  var qs = /[?&]system=(persi|pers|drs|fers|calpers|calstrs)\b/.exec(location.search); if (qs) { var r = document.querySelector('input[name="system"][value="' + qs[1] + '"]'); if (r) r.checked = true; }
+  var qs = /[?&#]system=(persi|pers|drs|fers|calpers|calstrs|other)\b/.exec(location.search + location.hash); if (qs) { var r = document.querySelector('input[name="system"][value="' + qs[1] + '"]'); if (r) r.checked = true; }
   renderSurvOpts();
   if (savedSurv) { var sv = document.querySelector('input[name="surv"][value="' + savedSurv + '"]'); if (sv) sv.checked = true; }
   showStep("birth");
