@@ -26,7 +26,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="../assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/lexend-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.min.css?v=cb1268ad">
+<link rel="stylesheet" href="../assets/site.min.css?v=91437dfc">
 <script>(function(){try{var d=document.documentElement,s=localStorage,t=s.getItem('site-theme'),z=s.getItem('site-size')||(s.getItem('pers-guide-size')==='1'?'2':null),f=s.getItem('site-font');if(t)d.setAttribute('data-theme',t);if(z)d.setAttribute('data-size',z);if(f)d.setAttribute('data-font',f);}catch(e){}})();</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7867146450299069" crossorigin="anonymous"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Retirement Planner for Public Employees","url":"https://publicpensionplanner.com/planner/","description":"Free retirement planner for public employees: your pension, Social Security and savings on one timeline, take-home pay after taxes, survivor options and retirement dates side by side. For PERS, DRS, FERS, CalPERS and more.","applicationCategory":"FinanceApplication","operatingSystem":"Any web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"dateModified":"2026-10-31","publisher":{"@type":"Organization","name":"X Ventures LLC","url":"https://publicpensionplanner.com/"}}</script>
@@ -528,13 +528,21 @@
       </div>
     </section>
 
-    <section class="section" id="surv-section" hidden>
-      <h2>If you die first<button type="button" class="info" data-info="survivor-ss"></button></h2>
+    <div id="extras"></div>
+    <h2 class="fold-h">The details</h2>
+    <div class="extras">
+    <details class="extra fold" id="surv-section" hidden>
+      <summary><span class="extra-t">If you die first</span><span class="extra-a">What your spouse would have</span></summary>
+      <div class="extra-body">
+      <p class="fold-info">About this<button type="button" class="info" data-info="survivor-ss"></button></p>
       <div class="panel" id="surv-body"></div>
-    </section>
+      </div>
+    </details>
 
-    <section class="section">
-      <h2>Compare retirement dates<button type="button" class="info" data-info="compare-dates"></button></h2>
+    <details class="extra fold">
+      <summary><span class="extra-t">Compare retirement dates</span><span class="extra-a">Retiring a year earlier or later</span></summary>
+      <div class="extra-body">
+      <p class="fold-info">About this<button type="button" class="info" data-info="compare-dates"></button></p>
       <p>Working longer adds service and can remove early-retirement cuts. Your Social Security start age stays the same in this table. Tap <strong>Show</strong> to see that date on your timeline.</p>
       <div class="panel tablewrap">
         <table class="stack">
@@ -542,10 +550,13 @@
           <tbody id="cmp"></tbody>
         </table>
       </div>
-    </section>
+      </div>
+    </details>
 
-    <section class="section" id="claim-section">
-      <h2>Compare Social Security start ages<button type="button" class="info" data-info="compare-ss"></button></h2>
+    <details class="extra fold" id="claim-section">
+      <summary><span class="extra-t">Compare Social Security start ages</span><span class="extra-a">Starting at 62, your full retirement age or 70</span></summary>
+      <div class="extra-body">
+      <p class="fold-info">About this<button type="button" class="info" data-info="compare-ss"></button></p>
       <p id="claim-intro"></p>
       <div class="panel tablewrap">
         <table class="stack">
@@ -553,20 +564,25 @@
           <tbody id="claim-cmp"></tbody>
         </table>
       </div>
-    </section>
+      </div>
+    </details>
 
-    <div id="extras"></div>
-    <section class="section">
-      <h2>Before you decide</h2>
+    <details class="extra fold">
+      <summary><span class="extra-t">Before you decide</span><span class="extra-a">Five steps before you pick a date</span></summary>
+      <div class="extra-body">
       <div class="panel">
         <ol class="next" id="next-steps"></ol>
       </div>
-    </section>
+      </div>
+    </details>
 
-    <section class="section">
-      <h2>What you told us</h2>
+    <details class="extra fold">
+      <summary><span class="extra-t">What you told us</span><span class="extra-a">Your answers, to check or print</span></summary>
+      <div class="extra-body">
       <div class="panel"><ul id="answers" style="margin:0;padding-left:1.3rem;display:grid;gap:.3rem"></ul></div>
-    </section>
+      </div>
+    </details>
+    </div>
 
     <section class="section">
       <details class="how">

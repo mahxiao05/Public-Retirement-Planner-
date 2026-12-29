@@ -48,7 +48,35 @@
     return isOpen;
   }
 
+  // Guides keep their longer explanations in tap-to-open sections (details.gsec). A link to a section, or an address
+  // ending in #section, opens it first. One button opens or closes them all, and printing opens them all.
+  function openTo(hash) {
+    var el = hash && hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (!el) return false;
+    for (var d = el.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+    el.scrollIntoView();
+    return true;
+  }
+  function setupFolds() {
+    var secs = document.querySelectorAll("details.gsec");
+    if (!secs.length) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "linkbtn fold-all";
+    function label() { var all = Array.prototype.every.call(secs, function (d) { return d.open; }); btn.textContent = all ? "Close all sections" : "Open all sections"; return all; }
+    btn.addEventListener("click", function () { var all = label(); secs.forEach(function (d) { d.open = !all; }); label(); });
+    secs.forEach(function (d) { d.addEventListener("toggle", label); });
+    secs[0].parentNode.insertBefore(btn, secs[0]);
+    label();
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest('a[href^="#"]');
+      if (a && openTo(a.getAttribute("href"))) { e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); }
+    });
+    window.addEventListener("hashchange", function () { openTo(location.hash); });
+    window.addEventListener("beforeprint", function () { secs.forEach(function (d) { d.open = true; }); });
+    openTo(location.hash);
+  }
   function init() {
+    setupFolds();
     var nav = document.getElementById("site-nav");
     // Phone menu: the Menu tab opens a full-screen list of every page; Close, Escape or the tab again shuts it.
     var menuBtn = document.getElementById("menu-btn"), sheet = document.getElementById("menu-sheet");

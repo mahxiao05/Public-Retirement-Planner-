@@ -15,10 +15,11 @@
     return '<details class="extra" id="' + id + '"><summary><span class="extra-t">' + title + '</span><span class="extra-a" id="' + id + '-a"></span></summary><div class="extra-body">' + body + "</div></details>";
   }
 
-  // ---------- federal tax, tax year 2026 (IRS Rev. Proc. 2025-32 and the 2025 law's senior deduction) ----------
+  // ---------- federal tax, tax year 2027 (IRS Rev. Proc. 2026-35, November 2026, and the 2025 law's senior deduction) ----------
+  var TAX_YEAR = 2027;
   var TAX = {
-    mfj: { brackets: [[24800, .10], [100800, .12], [211400, .22], [403550, .24], [512450, .32], [768700, .35], [Infinity, .37]], std: 32200, aged: 1650, ss: [32000, 44000, 6000], senior: 150000 },
-    single: { brackets: [[12400, .10], [50400, .12], [105700, .22], [201775, .24], [256225, .32], [640600, .35], [Infinity, .37]], std: 16100, aged: 2050, ss: [25000, 34000, 4500], senior: 75000 }
+    mfj: { brackets: [[25600, .10], [104050, .12], [218250, .22], [416650, .24], [529100, .32], [793650, .35], [Infinity, .37]], std: 33200, aged: 1700, ss: [32000, 44000, 6000], senior: 150000 },
+    single: { brackets: [[12800, .10], [52025, .12], [109125, .22], [208325, .24], [264550, .32], [661375, .35], [Infinity, .37]], std: 16600, aged: 2100, ss: [25000, 34000, 4500], senior: 75000 }
   };
   function bracketTax(t, inc) { var prev = 0, out = 0; t.brackets.forEach(function (b) { if (inc > prev) out += (Math.min(inc, b[0]) - prev) * b[1]; prev = b[0]; }); return out; }
   function afterTax(o) {
@@ -42,7 +43,7 @@
     var n65 = (ageAtFull >= 65 ? 1 : 0) + (inp.married && ageAtFull - Math.round(inp.spOffset / 12) >= 65 ? 1 : 0);
     var out = [];
 
-    out.push(box("x-tax", "Take-home pay after taxes", '<p>Starting from your plan once everything has started, at age ' + ageAtFull + '. Change any amount to see the effect. Monthly amounts.</p>' +
+    out.push(box("x-tax", "Take-home pay after taxes", '<p>Starting from your plan once everything has started, at age ' + ageAtFull + ', using ' + TAX_YEAR + ' federal tax rules. Change any amount to see the effect. Monthly amounts.</p>' +
       '<div class="fields">' + field("t-pen", "Pension" + (plan.sup ? " and supplement" : ""), Math.round(pen), "money", null, 'step="50"') + field("t-wd", "Savings withdrawals", Math.round(wd), "money", null, 'step="50"') +
       field("t-ss", "Social Security" + (inp.married ? " (both of you)" : ""), Math.round(ss), "money", null, 'step="50"') + "</div>" +
       '<div class="fields"><div class="field"><label for="t-status">Filing status</label><select id="t-status"><option value="single"' + (inp.married ? "" : " selected") + '>Single</option><option value="mfj"' + (inp.married ? " selected" : "") + '>Married filing jointly</option></select></div>' +
@@ -84,13 +85,13 @@
       var r = afterTax(o);
       $("x-tax-a").textContent = "About " + usd(r.net / 12) + " a month";
       $("t-lead").innerHTML = "From " + usd(r.gross / 12) + " a month before taxes, you'd keep about<big>" + usd(r.net / 12) + " a month</big>after federal tax of " + usd(r.fed / 12) + (r.state ? ", state tax of " + usd(r.state / 12) : "") + (o.health ? " and health premiums of " + usd(o.health) : "") + ".";
-      var irs = a("https://www.irs.gov/irb/2025-45_IRB", "IRS Rev. Proc. 2025-32");
+      var irs = a("https://www.irs.gov/irb/2026-48_IRB", "IRS Rev. Proc. 2026-35");
       $("t-steps").innerHTML = [
         step("Taxable Social Security: " + usd(r.taxableSS) + " a year", "Your other income plus half your Social Security is " + usd(r.prov) + ". Above " + usd(r.b1) + " up to half of it is taxable, and above " + usd(r.b2) + " up to 85%.", a("https://www.irs.gov/publications/p915", "IRS Publication 915")),
         step("Adjusted gross income: " + usd(r.agi), usd(o.pen + o.wd) + " pension and withdrawals + " + usd(r.taxableSS) + " taxable Social Security", null),
         step("Standard deduction: " + usd(r.std), usd(TAX[o.status].std) + (o.n65 ? " + " + o.n65 + " × " + usd(TAX[o.status].aged) + " for age 65 or older" : ""), irs),
-        step("Senior deduction: " + usd(r.senior), o.n65 ? o.n65 + " × $6,000, reduced by 6% of income over " + usd(TAX[o.status].senior) + ". It runs from 2025 through 2028." : "Only for people 65 or older.", a("https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers", "IRS: new deduction for seniors")),
-        step("Federal income tax: " + usd(r.fed) + " a year", "2026 tax rates on taxable income of " + usd(r.taxable) + ". Some public safety retirees can also exclude up to $3,000 of health premiums.", irs),
+        step("Senior deduction: " + usd(r.senior), o.n65 ? o.n65 + " × $6,000, reduced by 6% of income over " + usd(TAX[o.status].senior) + ". It runs for tax years 2025 through 2028." : "Only for people 65 or older.", a("https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers", "IRS: new deduction for seniors")),
+        step("Federal income tax: " + usd(r.fed) + " a year", TAX_YEAR + " tax rates on taxable income of " + usd(r.taxable) + ". Some public safety retirees can also exclude up to $3,000 of health premiums.", irs),
         step("State income tax: " + usd(r.state) + " a year", num(o.rate * 100, 2) + "% of " + usd(o.pen + o.wd) + ". Social Security left out, since most states don't tax it.", null)
       ].join("");
     }
@@ -140,4 +141,6 @@
   }
 
   document.addEventListener("plan:shown", function (e) { render(e.detail); });
+  // A printed plan shows everything, so open every fold first.
+  window.addEventListener("beforeprint", function () { document.querySelectorAll("#results details").forEach(function (d) { d.open = true; }); });
 })();
