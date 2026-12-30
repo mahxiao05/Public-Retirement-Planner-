@@ -610,7 +610,8 @@ def gsec_peeks(text):
     """Guide sections fold to their heading plus a peek: the start of the section's own text, rebuilt on every build so it never goes stale."""
     def one(m):
         body = m.group(2)
-        txt = " ".join(re.sub(r"<[^>]+>", " ", x) for x in re.findall(r"<(?:p|li|h3)[^>]*>(.*?)</(?:p|li|h3)>", body, re.S))
+        own = re.sub(r"<figure.*?</figure>", "", body, flags=re.S)   # pictures don't count as the section's text
+        txt = " ".join(re.sub(r"<[^>]+>", " ", x) for x in re.findall(r"<(?:p|li|h3)[^>]*>(.*?)</(?:p|li|h3)>", own, re.S))
         txt = re.sub(r"\s+", " ", html.unescape(txt)).strip()
         txt = re.sub(r"\(\s+", "(", re.sub(r"\s+([),.;:])", r"\1", txt))
         first = re.split(r"(?<=[.!?])\s", txt)[0]
