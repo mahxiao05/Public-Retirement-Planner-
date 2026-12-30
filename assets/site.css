@@ -887,3 +887,10 @@ h1 { font-weight: 700; letter-spacing: -.02em; }
 .set-text span { color: var(--muted); font-size: .88rem; }
 .nav-col .set-btn { margin-top: .2rem; }
 .sheet-head h2 { color: #fff; }
+.toolcta p a { color: #fff; text-decoration-thickness: 2px; }
+/* the arrow after "Run your numbers" stays with the words and isn't underlined */
+.runbox a { display: inline; min-height: 0; padding-block: .6rem; }
+.runbox a span[aria-hidden] { display: inline-block; margin-left: .25rem; text-decoration: none; }
+/* dark colors: the round Plan button needs its own color so it doesn't melt into the dark tab bar */
+:root[data-theme="dark"] .tab.fab:not([aria-current="page"]) svg { background: #1e3a8a; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25), 0 8px 20px rgba(0, 0, 0, .5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab.fab:not([aria-current="page"]) svg { background: #1e3a8a; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25), 0 8px 20px rgba(0, 0, 0, .5); } }
