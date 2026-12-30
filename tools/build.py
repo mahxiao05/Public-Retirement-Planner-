@@ -190,6 +190,23 @@ GUIDES = [
     ('guides/457b-deferred-compensation/', 'Money, taxes and savings', '457(b) deferred compensation plans explained', '2026 457(b) limits, the catch-ups (including the special 3-year one), Roth catch-up rules, penalty-free access and Oregon\'s OSGP.'),
 ]
 GUIDE_PATHS = {g[0] for g in GUIDES}
+# Guides with a photo under the title (tools/og.js puts it on the share picture too). (path: photo name in assets/photos/)
+GUIDE_PHOTOS = {
+    "guides/oregon-pers-explained/": "guide-oregon", "fers/": "guide-fers", "guides/washington-drs-explained/": "guide-washington",
+    "guides/calpers-explained/": "guide-calpers", "guides/calstrs-explained/": "guide-calstrs", "guides/idaho-persi-explained/": "guide-idaho",
+    "guides/social-security-explained/": "home-band",
+}
+# Pages that are not in GUIDES but also get their own share picture. (path: (label, title))
+OG_EXTRA = {"planner/": ("Retirement planner", "When can I retire, and what will I live on?"), "retirement-checklist/": ("Checklist", "Your retirement countdown checklist")}
+
+
+def og_image(page):
+    """The page's own share picture from tools/og.js if there is one, else the site's."""
+    if page in GUIDE_PATHS or page in OG_EXTRA:
+        name = page.rstrip("/").split("/")[-1]
+        if (ROOT / "assets/og" / (name + ".jpg")).exists():
+            return f"{SITE_URL}assets/og/{name}.jpg"
+    return SITE_URL + "assets/og-default.png"
 # Phone tab bar: always on screen below 940px wide. The last tab opens the full menu.
 ICONS = {
     "home": '<path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>',
@@ -241,7 +258,7 @@ def structured(page, url, text):
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S)
         data = {"@context": "https://schema.org", "@type": "Article",
                 "headline": re.sub(r"<[^>]+>", "", h1.group(1)).strip() if h1 else title_of(text),
-                "description": meta(text, "description"), "mainEntityOfPage": url, "image": SITE_URL + "assets/og-default.png",
+                "description": meta(text, "description"), "mainEntityOfPage": url, "image": og_image(page),
                 "datePublished": meta(text, "published") or "2026-10-17", "dateModified": meta(text, "updated") or meta(text, "published") or "2026-10-17",
                 "author": EDITOR,
                 "publisher": {"@type": "Organization", "name": "X Ventures LLC", "logo": {"@type": "ImageObject", "url": SITE_URL + "icon-512.png"}}}
@@ -295,7 +312,7 @@ def head(rel, url, page="", text=""):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE_URL}assets/og-default.png">
+<meta property="og:image" content="{og_image(page)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">""" if url else "")
