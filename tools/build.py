@@ -18,6 +18,7 @@ A page names its menu item with <meta name="nav" content="planner">, and its dat
 <meta name="published" content="2026-10-17"> and <meta name="updated" content="2026-10-18"> (used for Google's
 article dates and the sitemap). 404.html is stamped too, with links that start at the site root.
 """
+import html
 import json
 import pathlib
 import posixpath
@@ -30,39 +31,24 @@ SITE_NAME = "Public Pension Planner"
 EDITOR = {"@type": "Person", "name": "Max Ma", "url": SITE_URL + "about/#editor"}
 
 # Side column on wide screens (see side()). Step-by-step tools ask one question per heading, so they get no "On this page" list.
-STEP_TOOLS = {"planner/", "can-i-retire/", "oregon-pers/"}
-SIDE_TOOLS = [("planner/", "Full retirement planner"), ("can-i-retire/", "Can I retire?"), ("calculators/social-security-calculator/", "Social Security calculator"),
-              ("retirement-checklist/", "Retirement countdown checklist"), ("calculators/", "All calculators")]
+STEP_TOOLS = {"planner/"}
+SIDE_TOOLS = [("planner/", "Retirement planner"), ("retirement-checklist/", "Retirement countdown checklist")]
 SIDE_HELP = [("guides/where-to-begin/", "Where to begin"), ("guides/", "All guides"), ("faq/", "Common questions"), ("glossary/", "Glossary")]
 
 # Top menu. A plain link is (href, label). A group is (label, [(column heading, [(href, title, description)])], (href, "see all" text)):
 # on wide screens it opens a panel of columns on click or tap; in the phone menu it is a fold-out section. Empty descriptions are fine.
-PLANNER = ("planner/", "Full retirement planner", "Pension, savings and Social Security on one timeline")
+PLANNER = ("planner/", "Retirement planner", "Pension, Social Security, savings, taxes and your spouse, all in one place")
 START = ("guides/where-to-begin/", "Where to begin", "Six steps, in order, for anyone a few years from retiring")
 NAV = [
-    ("guides/where-to-begin/", "Start here"),
-    ("Calculators", [
-        ("Quick answers", [
-            ("can-i-retire/", "Can I retire?", "A plain yes or not yet, with Social Security at 62, 67 or 70"),
-            ("calculators/social-security-calculator/", "Social Security calculator", "Your monthly amount at every age from 62 to 70"),
-            ("calculators/retirement-income-after-tax/", "Take-home pay in retirement", "Federal tax on your pension and Social Security"),
+    START[:2],
+    PLANNER[:2],
+    ("Guides", [
+        ("Getting ready", [
+            ("guides/where-to-begin/", "Where to begin", ""),
+            ("guides/retirement-numbers-2027/", "Retirement numbers for 2027", ""),
+            ("retirement-checklist/", "Countdown checklist", ""),
+            ("guides/retirement-budget/", "Your first-year budget", ""),
         ]),
-        ("Your pension, by system", [
-            ("oregon-pers/", "Oregon PERS calculator", ""),
-            ("calculators/washington-drs-retirement-calculator/", "Washington DRS calculator", ""),
-            ("calculators/fers-retirement-calculator/", "FERS calculator", ""),
-            ("calculators/calpers-retirement-calculator/", "CalPERS calculator", ""),
-            ("calculators/calstrs-retirement-calculator/", "CalSTRS calculator", ""),
-            ("calculators/idaho-persi-retirement-calculator/", "Idaho PERSI calculator", ""),
-        ]),
-        ("Plan and decide", [
-            PLANNER,
-            ("calculators/survivor-option-comparison/", "Single life or survivor option", "What a survivor option costs, and when it pays off"),
-            ("calculators/how-long-will-savings-last/", "How long will my savings last?", "Monthly withdrawals, year by year"),
-            ("retirement-checklist/", "Retirement countdown checklist", "Every deadline, with calendar reminders"),
-        ]),
-    ], ("calculators/", "See all calculators")),
-    ("Pensions", [
         ("Oregon PERS", [
             ("guides/oregon-pers-explained/", "Oregon PERS explained", ""),
             ("guides/when-can-i-retire-oregon-pers/", "When can I retire?", ""),
@@ -72,7 +58,7 @@ NAV = [
         ("Washington DRS", [
             ("guides/washington-drs-explained/", "Washington DRS explained", ""),
             ("guides/when-can-i-retire-washington-drs/", "When can I retire?", ""),
-            ("guides/washington-drs-plan-1-2-3/", "Plans 1, 2 and 3 compared", ""),
+            ("guides/washington-drs-survivor-options/", "Survivor options", ""),
         ]),
         ("Federal FERS", [
             ("fers/", "FERS explained", ""),
@@ -85,37 +71,76 @@ NAV = [
             ("guides/calstrs-explained/", "CalSTRS explained", ""),
             ("guides/idaho-persi-explained/", "Idaho PERSI explained", ""),
         ]),
-    ], ("guides/", "See all guides")),
-    ("Social Security & Medicare", [
-        ("Social Security", [
+        ("Social Security and Medicare", [
             ("guides/social-security-explained/", "Social Security explained", ""),
             ("guides/when-to-start-social-security/", "When should I start it?", ""),
-            ("guides/does-a-pension-reduce-social-security/", "Does my pension lower it?", ""),
-            ("guides/social-security-spousal-benefits/", "Spousal benefits", ""),
-            ("guides/social-security-survivor-benefits/", "Survivor benefits", ""),
-        ]),
-        ("Medicare and health care", [
             ("guides/when-to-sign-up-for-medicare/", "When to sign up for Medicare", ""),
             ("guides/health-insurance-before-medicare/", "Health insurance before 65", ""),
-            ("guides/medicare-irmaa/", "Medicare IRMAA", ""),
         ]),
-        ("This year", [
-            ("guides/retirement-numbers-2027/", "Retirement numbers for 2027", ""),
-            ("guides/medicare-open-enrollment/", "Medicare open enrollment", ""),
-            ("calculators/social-security-calculator/", "Social Security calculator", ""),
+    ], ("guides/", "See all guides")),
+    ("Help", [
+        ("Answers", [
+            ("faq/", "Common questions", "The questions people ask most, with short answers"),
+            ("glossary/", "Glossary", "Pension words in plain English"),
+        ]),
+        ("About us", [
+            ("about/", "About this site", "Who runs it and how we check our numbers"),
+            ("contact/", "Contact us", "Questions or a correction"),
         ]),
     ], ("faq/", "See common questions")),
-    ("guides/", "All guides"),
-    ("faq/", "Questions"),
-    ("glossary/", "Glossary"),
 ]
-FOOT_COLS = [
-    ("Calculators", [("can-i-retire/", "Can I retire?"), ("planner/", "Full retirement planner"), ("oregon-pers/", "Oregon PERS calculator"), ("calculators/fers-retirement-calculator/", "FERS calculator"),
-                     ("calculators/social-security-calculator/", "Social Security calculator"), ("retirement-checklist/", "Retirement countdown checklist"), ("calculators/", "All calculators"), ("my-plan/", "My plan")]),
-    ("Guides", [("guides/where-to-begin/", "Where to begin"), ("guides/oregon-pers-explained/", "Oregon PERS"), ("guides/washington-drs-explained/", "Washington DRS"), ("fers/", "Federal FERS"),
-                ("guides/calpers-explained/", "CalPERS"), ("guides/social-security-explained/", "Social Security"), ("guides/", "All guides"), ("faq/", "Common questions"), ("glossary/", "Glossary")]),
-    ("About us", [("about/", "About this site"), ("how-we-check/", "How we check our numbers"), ("changes/", "What changed"), ("contact/", "Contact us"), ("privacy/", "Privacy policy"), ("terms/", "Terms of use")]),
-]
+FOOT_LINKS = [("about/", "About"), ("contact/", "Contact"), ("privacy/", "Privacy"), ("terms/", "Terms"), ("glossary/", "Glossary"), ("faq/", "Questions")]
+# Pages that were merged or replaced by the planner (December 2026). Each old address keeps a tiny page that sends
+# visitors and search engines straight to the new place, so bookmarks and search results keep working. (old: new)
+MOVED = {
+    "can-i-retire/": "planner/",
+    "oregon-pers/": "planner/#system=pers",
+    "calculators/": "planner/",
+    "my-plan/": "planner/",
+    "calculators/fers-retirement-calculator/": "planner/#system=fers",
+    "calculators/washington-drs-retirement-calculator/": "planner/#system=drs",
+    "calculators/calpers-retirement-calculator/": "planner/#system=calpers",
+    "calculators/calstrs-retirement-calculator/": "planner/#system=calstrs",
+    "calculators/idaho-persi-retirement-calculator/": "planner/#system=persi",
+    "calculators/fers-military-buyback/": "planner/#system=fers",
+    "calculators/fers-sick-leave/": "planner/#system=fers",
+    "calculators/how-long-will-savings-last/": "planner/",
+    "calculators/retirement-income-after-tax/": "planner/",
+    "calculators/social-security-calculator/": "planner/",
+    "calculators/survivor-option-comparison/": "planner/",
+    "changes/": "about/",
+    "how-we-check/": "about/#how-we-check",
+    "guides/washington-drs-plan-1-2-3/": "guides/washington-drs-explained/#side",
+    "guides/oregon-savings-growth-plan-457b/": "guides/457b-deferred-compensation/#osgp",
+    "guides/state-tax-on-public-pensions/": "guides/how-pensions-are-taxed/#state-tax",
+    "guides/medicare-open-enrollment/": "guides/when-to-sign-up-for-medicare/#open-enrollment",
+    "guides/fehb-open-season-retirees/": "guides/fehb-fegli-in-retirement/#open-season",
+    "guides/retiring-at-end-of-year-fers/": "guides/fers-retirement-age/#last-day",
+}
+MOVED_MARK = '<meta name="moved" content="1">'
+
+
+def moved_page(old, new):
+    rel = "../" * old.count("/")
+    path, _, frag = new.partition("#")
+    target = rel + path + ("#" + frag if frag else "")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{MOVED_MARK}
+<title>This page has moved</title>
+<link rel="canonical" href="{SITE_URL}{path}">
+<meta http-equiv="refresh" content="0; url={target}">
+<script>location.replace({json.dumps(target)} + (location.hash && !{json.dumps(bool(frag))} ? location.hash : ""));</script>
+</head>
+<body>
+<p>This page has moved to <a href="{target}">{SITE_NAME}</a>.</p>
+</body>
+</html>
+"""
+
+
 # Every guide, in the order the Guides page lists them. (path, section, title, summary)
 # Each one gets "Keep reading" links to the others in its section, and Google article dates.
 SECTIONS = ['Start here', 'Oregon PERS', 'Washington DRS', 'Federal FERS', 'California CalPERS and CalSTRS', 'Idaho PERSI', 'Social Security', 'Medicare and health care', 'Pension decisions', 'Money, taxes and savings']
@@ -130,10 +155,8 @@ GUIDES = [
     ('guides/oregon-pers-unused-sick-leave/', 'Oregon PERS', 'Unused sick leave and your PERS pension', 'Tier One and Tier Two members at participating employers get half their unused sick leave counted in final average salary. OPSRP gets none.'),
     ('guides/working-after-retiring-oregon-pers/', 'Oregon PERS', 'Working after retiring from Oregon PERS', 'Most PERS retirees can work unlimited hours for PERS employers through 2034. Early retirees face 1,039 or 600 hour limits.'),
     ('guides/oregon-pers-retiree-health-insurance/', 'Oregon PERS', 'Oregon PERS retiree health insurance', 'PHIP is open to all PERS retirees; Tier One and Tier Two get a $60 RHIA Medicare subsidy or, for state retirees, RHIPA.'),
-    ('guides/oregon-savings-growth-plan-457b/', 'Oregon PERS', 'Oregon Savings Growth Plan 457(b)', '2026 OSGP limits, catch-ups for 50+ and ages 60 to 63, the special 457 catch-up, Roth rules and penalty-free withdrawals.'),
     ('guides/oregon-pers-divorce/', 'Oregon PERS', 'Oregon PERS and divorce', 'How PERS splits a pension and IAP in divorce: award forms, alternate payee rights, survivor effects and what to send PERS.'),
-    ('guides/washington-drs-explained/', 'Washington DRS', 'Washington DRS explained', 'How Washington DRS pensions work: the systems, Plans 1 to 3, the formula, retirement ages, COLA, survivors, PEBB and how to apply.'),
-    ('guides/washington-drs-plan-1-2-3/', 'Washington DRS', 'DRS Plan 1, Plan 2 and Plan 3 compared', 'Plans 1, 2 and 3 side by side: 2% vs 1% formulas, 24 vs 60 month AFC, early retirement cuts, COLA and Plan 3 options A to F.'),
+    ('guides/washington-drs-explained/', 'Washington DRS', 'Washington DRS explained', 'How Washington DRS pensions work: the systems, Plans 1, 2 and 3 side by side, the formula, early retirement cuts, COLA, survivors, PEBB and how to apply.'),
     ('guides/when-can-i-retire-washington-drs/', 'Washington DRS', 'When can I retire from Washington DRS?', 'Earliest and full-pension ages for DRS Plans 1, 2 and 3, PSERS and LEOFF 2, with the early retirement cuts and worked examples.'),
     ('guides/washington-drs-survivor-options/', 'Washington DRS', 'Washington DRS survivor options', 'DRS survivor Options 1 to 4, what each costs, spousal consent, the pop-up, the Plan 1 optional COLA and death before retiring.'),
     ('fers/', 'Federal FERS', 'FERS explained', 'Retirement ages, the annuity formula, the supplement, the TSP, raises and how to apply.'),
@@ -146,8 +169,6 @@ GUIDES = [
     ('guides/fehb-fegli-in-retirement/', 'Federal FERS', 'Keeping FEHB, PSHB and FEGLI in retirement', 'The five-year rule, premiums, Medicare Part B, FEGLI reductions and FEDVIP.'),
     ('guides/tsp-withdrawal-options/', 'Federal FERS', 'TSP withdrawal options in retirement', 'Installments, partial withdrawals, annuities, the age 55 and 50 rules, Roth, required withdrawals and withholding.'),
     ('guides/fers-special-provisions/', 'Federal FERS', 'FERS special retirement for police, firefighters and ATCs', 'Law enforcement, firefighters, air traffic controllers, CBP and Capitol Police: 50 with 20, mandatory age 57 and the 1.7% formula.'),
-    ('guides/fehb-open-season-retirees/', 'Federal FERS', 'FEHB open season for retirees', 'November 9 to December 14, 2026: what retirees can change, the 2027 premium rise and Medicare.'),
-    ('guides/retiring-at-end-of-year-fers/', 'Federal FERS', 'Retiring at the end of the year under FERS', 'When the annuity starts, the annual leave payout, taxes and FEHB for a December 31 exit.'),
     ('guides/fers-survivor-benefit/', 'Federal FERS', 'FERS survivor benefit: full, partial or none?', '50% for a 10% cut or 25% for 5%, spousal consent, insurable interest, FEHB and death benefits.'),
     ('guides/calpers-explained/', 'California CalPERS and CalSTRS', 'CalPERS explained', 'Classic vs PEPRA, CalPERS formulas and age factors, final compensation, the 2% COLA, survivor options and health vesting.'),
     ('guides/calstrs-explained/', 'California CalPERS and CalSTRS', 'CalSTRS explained', 'CalSTRS 2% at 60 vs 2% at 62, age factors, the career factor, the 2% raise, SBMA, options and Social Security for teachers.'),
@@ -160,15 +181,13 @@ GUIDES = [
     ('guides/social-security-earnings-test/', 'Social Security', 'Working while on Social Security', "Earnings limits for 2026 and 2027, $1 for $2 and $1 for $3, the first-year monthly rule, and why pensions don't count."),
     ('guides/are-social-security-benefits-taxed/', 'Social Security', 'Are Social Security benefits taxed?', 'Combined-income thresholds, the 50% and 85% rules, how a pension pushes you over, the $6,000 senior deduction and W-4V.'),
     ('guides/health-insurance-before-medicare/', 'Medicare and health care', 'How do I get health insurance if I retire before 65?', "FEHB, PERS retiree plans, COBRA, a spouse's plan and HealthCare.gov, and the Medicare penalty to avoid."),
-    ('guides/medicare-open-enrollment/', 'Medicare and health care', 'Medicare open enrollment', 'October 15 to December 7: what you can change, five things to check, and care with retiree coverage.'),
     ('guides/when-to-sign-up-for-medicare/', 'Medicare and health care', 'When to sign up for Medicare', 'The 7-month window, the special period for current job coverage, the retiree-coverage and COBRA trap, and late penalties.'),
     ('guides/medicare-irmaa/', 'Medicare and health care', 'Medicare IRMAA explained', '2026 IRMAA brackets for Parts B and D, the two-year lookback, how lump sums trigger it, and lowering it with form SSA-44.'),
     ('guides/single-life-or-survivor-pension/', 'Pension decisions', 'Single-life or survivor pension: how to choose', 'How single-life and joint-and-survivor pension options compare across PERS, DRS, FERS and CalPERS, and what to weigh.'),
     ('guides/pension-lump-sum-or-monthly/', 'Pension decisions', 'Pension lump sum or monthly payments?', 'Which public plans offer lump sums, the trade-offs against a lifetime pension, and the rollover and early-tax rules.'),
-    ('guides/state-tax-on-public-pensions/', 'Money, taxes and savings', 'State tax on public pensions', 'How Oregon, Washington, Idaho, Arizona, Nevada and California tax pensions and Social Security, plus the source tax law and the PERS tax remedy.'),
     ('guides/retirement-budget/', 'Money, taxes and savings', 'Building your first-year retirement budget', 'Turn your gross pension into a real monthly budget, with taxes, health premiums, gap years and cost-of-living raises.'),
-    ('guides/how-pensions-are-taxed/', 'Money, taxes and savings', 'How public pensions are taxed by the IRS', 'The taxable and tax-free parts of a pension, the Simplified Method, W-4P withholding and the $3,000 public safety exclusion.'),
-    ('guides/457b-deferred-compensation/', 'Money, taxes and savings', '457(b) deferred compensation plans explained', '2026 457(b) limits, the catch-ups (including the special 3-year one), Roth catch-up rules and penalty-free access.'),
+    ('guides/how-pensions-are-taxed/', 'Money, taxes and savings', 'How public pensions are taxed', 'Federal tax and the Simplified Method, W-4P withholding, the $3,000 public safety exclusion, and how Oregon, Washington, Idaho and other states tax pensions.'),
+    ('guides/457b-deferred-compensation/', 'Money, taxes and savings', '457(b) deferred compensation plans explained', '2026 457(b) limits, the catch-ups (including the special 3-year one), Roth catch-up rules, penalty-free access and Oregon\'s OSGP.'),
 ]
 GUIDE_PATHS = {g[0] for g in GUIDES}
 # Phone tab bar: always on screen below 940px wide. The last tab opens the full menu.
@@ -178,19 +197,19 @@ ICONS = {
     "plan": '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     "guides": '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6.5c2.5-2 5.5-2 8-1V19c-2.5-1-5.5-1-8 1-2.5-2-5.5-2-8-1zM12 6.5V20"/>',
     "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    "check": '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
 }
-# Guides about one pension system get a "Run your numbers" box under the short answer that goes to that system's calculator.
-CALC_FOR = {"oregon-pers/": "Oregon PERS", "calculators/washington-drs-retirement-calculator/": "Washington DRS", "calculators/fers-retirement-calculator/": "FERS",
-            "calculators/calpers-retirement-calculator/": "CalPERS", "calculators/calstrs-retirement-calculator/": "CalSTRS", "calculators/idaho-persi-retirement-calculator/": "Idaho PERSI"}
+# Guides about one pension system get a "Run your numbers" box under the short answer that opens the planner set to that system.
+SYSTEM_NAME = {"pers": "Oregon PERS", "drs": "Washington DRS", "fers": "FERS", "calpers": "CalPERS", "calstrs": "CalSTRS", "persi": "Idaho PERSI"}
 RUNBOX = {
-    "guides/oregon-pers-explained/": "oregon-pers/", "guides/when-can-i-retire-oregon-pers/": "oregon-pers/", "guides/pers-tier-one-tier-two-opsrp/": "oregon-pers/",
-    "guides/washington-drs-explained/": "calculators/washington-drs-retirement-calculator/", "guides/when-can-i-retire-washington-drs/": "calculators/washington-drs-retirement-calculator/",
-    "guides/washington-drs-plan-1-2-3/": "calculators/washington-drs-retirement-calculator/",
-    "fers/": "calculators/fers-retirement-calculator/", "guides/fers-retirement-age/": "calculators/fers-retirement-calculator/",
-    "guides/calpers-explained/": "calculators/calpers-retirement-calculator/", "guides/calstrs-explained/": "calculators/calstrs-retirement-calculator/",
-    "guides/idaho-persi-explained/": "calculators/idaho-persi-retirement-calculator/",
+    "guides/oregon-pers-explained/": "pers", "guides/when-can-i-retire-oregon-pers/": "pers", "guides/pers-tier-one-tier-two-opsrp/": "pers",
+    "guides/washington-drs-explained/": "drs", "guides/when-can-i-retire-washington-drs/": "drs",
+    "fers/": "fers", "guides/fers-retirement-age/": "fers", "guides/fers-military-buyback/": "fers", "guides/fers-sick-leave-credit/": "fers",
+    "guides/calpers-explained/": "calpers", "guides/calstrs-explained/": "calstrs", "guides/idaho-persi-explained/": "persi",
 }
-TABS = [("", "Home", "home"), ("guides/where-to-begin/", "Start here", "start"), ("planner/", "Planner", "plan"), ("guides/", "Guides", "guides")]
+# (href, label, icon); the middle one is the big round Plan button.
+TABS = [("", "Home", "home"), ("guides/", "Guides", "guides"), ("planner/", "Plan", "plus"), ("retirement-checklist/", "Checklist", "check")]
 
 EARLY = ("(function(){try{var d=document.documentElement,s=localStorage,t=s.getItem('site-theme'),"
          "z=s.getItem('site-size')||(s.getItem('pers-guide-size')==='1'?'2':null),f=s.getItem('site-font');"
@@ -226,7 +245,7 @@ def structured(page, url, text):
                 "datePublished": meta(text, "published") or "2026-10-17", "dateModified": meta(text, "updated") or meta(text, "published") or "2026-10-17",
                 "author": EDITOR,
                 "publisher": {"@type": "Organization", "name": "X Ventures LLC", "logo": {"@type": "ImageObject", "url": SITE_URL + "icon-512.png"}}}
-    elif page in ("planner/", "oregon-pers/", "can-i-retire/", "retirement-checklist/") or (page.startswith("calculators/") and page != "calculators/"):
+    elif page in ("planner/", "retirement-checklist/"):
         # A free web tool: tells search engines this page is a calculator people use, not an article.
         data = {"@context": "https://schema.org", "@type": "WebApplication", "name": title_of(text).split(":")[0].strip(), "url": url,
                 "description": meta(text, "description"), "applicationCategory": "FinanceApplication", "operatingSystem": "Any web browser",
@@ -288,9 +307,9 @@ def head(rel, url, page="", text=""):
 <link rel="icon" href="{rel}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{rel}apple-touch-icon.png">
 <link rel="manifest" href="{rel}site.webmanifest">
-<meta name="theme-color" content="#14325c">{social}
+<meta name="theme-color" content="#0d1b3d">{social}
 <link rel="preload" href="{rel}assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{rel}assets/fonts/public-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{rel}assets/fonts/lexend-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{rel}assets/site.min.css?v={css_version()}">
 <script>{EARLY}</script>
 {adsense}{structured(page, url, text) if url else ""}
@@ -335,7 +354,6 @@ def header(rel, page):
     links = "\n".join(items)
     return f"""<!-- @header -->
 <a class="skip" href="#main">Skip to main content</a>
-<div class="topstrip"><div class="inner"><span>Free retirement guides and calculators for public employees</span><span>Independent: not a government website</span></div></div>
 <header class="site-head">
   <div class="headbar">
     <a class="brand" href="{rel or './'}"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v3M5.6 9.1l1.8 1.5M18.4 9.1l-1.8 1.5"/></svg></span><span class="brand-name"><span>Public</span> <span>Pension</span> <span>Planner</span></span></a>
@@ -367,7 +385,7 @@ def tab_for(page):
 def phone_nav(rel, page):
     """The tab bar along the bottom of a phone screen, and the full-screen menu its Menu tab opens."""
     here = tab_for(page)
-    tabs = "".join(f'\n    <a class="tab" href="{href_of(rel, h)}"{" aria-current=\"page\"" if h == here else ""}>{icon(i)}<span>{label}</span></a>' for h, label, i in TABS)
+    tabs = "".join(f'\n    <a class="tab{" fab" if i == "plus" else ""}" href="{href_of(rel, h)}"{" aria-current=\"page\"" if h == here else ""}>{icon(i)}<span>{label}</span></a>' for h, label, i in TABS)
     sections = []
     for entry in NAV:
         if len(entry) == 2:
@@ -377,7 +395,7 @@ def phone_nav(rel, page):
         body = "".join(f'\n        <h3>{head}</h3>\n        <ul>' + "".join(f'\n          <li><a href="{href_of(rel, h)}"{" aria-current=\"page\"" if h == page else ""}><strong>{t}</strong>' + (f"<span>{d}</span>" if d else "") + "</a></li>" for h, t, d in links) + "\n        </ul>"
                        for head, links in cols)
         sections.append(f'    <details class="sheet-group"{" open" if here_in else ""}>\n      <summary>{label}</summary>\n      <div class="sheet-group-body">{body}\n        <a class="sheet-all" href="{href_of(rel, see[0])}">{see[1]}</a>\n      </div>\n    </details>')
-    more = "".join(f'<li><a href="{href_of(rel, h)}"><strong>{t}</strong></a></li>' for h, t in [("guides/", "All guides"), ("faq/", "Common questions"), ("glossary/", "Glossary"), ("my-plan/", "My plan"), ("how-we-check/", "How we check our numbers"), ("about/", "About this site"), ("contact/", "Contact us")])
+    more = "".join(f'<li><a href="{href_of(rel, h)}"><strong>{t}</strong></a></li>' for h, t in [PLANNER[:2], ("guides/", "All guides"), ("retirement-checklist/", "Countdown checklist")])
     return f"""<nav class="tabbar" aria-label="Shortcuts">{tabs}
     <button type="button" class="tab" id="menu-btn" aria-expanded="false" aria-controls="menu-sheet">{icon("menu")}<span>Menu</span></button>
 </nav>
@@ -389,7 +407,7 @@ def phone_nav(rel, page):
 {chr(10).join(sections)}
     </div>
     <section>
-      <h2>More</h2>
+      <h2>Tools</h2>
       <ul class="sheet-more">{more}</ul>
     </section>
   </div>
@@ -397,23 +415,13 @@ def phone_nav(rel, page):
 
 
 def footer(rel, page=""):
-    # The Calculators and Guides columns repeat the phone menu, so phones hide them (site.css) to keep the footer short.
-    cols = "\n".join(f'      <div class="foot-col{"" if title == "About us" else " dup"}">\n        <h2>{title}</h2>\n        <ul>' + "".join(f'\n          <li><a href="{href_of(rel, h)}">{t}</a></li>' for h, t in links) + '\n        </ul>\n      </div>'
-                     for title, links in FOOT_COLS)
+    links = "".join(f'<li><a href="{href_of(rel, h)}">{t}</a></li>' for h, t in FOOT_LINKS)
     return f"""<!-- @footer -->
 <footer class="site-foot">
   <div class="inner">
-    <div class="foot-top">
-      <div class="foot-about">
-        <a class="brand" href="{rel or './'}"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v3M5.6 9.1l1.8 1.5M18.4 9.1l-1.8 1.5"/></svg></span><span class="brand-name">Public Pension Planner</span></a>
-        <p>Plain-English retirement guides and calculators for public employees, built from the official rules and checked against the agencies that publish them.</p>
-      </div>
-{cols}
-    </div>
-    <div class="foot-legal">
-      <p><strong>Estimates, not advice.</strong> Not financial, legal or tax advice, and not affiliated with any government agency. See our <a href="{href_of(rel, "terms/")}">terms of use</a>.</p>
-      <p>© 2026 X Ventures LLC, which owns and runs Public Pension Planner.</p>
-    </div>
+    <a class="brand" href="{rel or './'}"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" focusable="false"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v3M5.6 9.1l1.8 1.5M18.4 9.1l-1.8 1.5"/></svg></span><span class="brand-name">Public Pension Planner</span></a>
+    <ul class="foot-links">{links}</ul>
+    <p class="foot-legal"><strong>Independent, not a government website.</strong> Estimates, not financial, legal or tax advice. © 2026 X Ventures LLC, which owns and runs Public Pension Planner.</p>
   </div>
 </footer>
 {phone_nav(rel, page)}
@@ -430,8 +438,6 @@ def crumbs(rel, page, text):
     trail = [("", "Home")]
     if page.startswith("guides/") and page != "guides/":
         trail.append(("guides/", "Guides"))
-    if page.startswith("calculators/") and page != "calculators/":
-        trail.append(("calculators/", "Calculators"))
     items = "".join(f'<li><a href="{href_of(rel, h)}">{t}</a></li>' for h, t in trail) + f'<li aria-current="page">{name}</li>'
     ld = ",".join(f'{{"@type":"ListItem","position":{i + 1},"name":"{t}","item":"{SITE_URL}{h}"}}' for i, (h, t) in enumerate(trail + [(page, name.replace(chr(34), ""))]))
     return f"""<!-- @crumbs -->
@@ -443,22 +449,7 @@ def crumbs(rel, page, text):
 def runbox(rel, page):
     target = RUNBOX[page]
     return (f'<!-- @runbox -->\n<p class="runbox"><span>Want your own number?</span> '
-            f'<a href="{href_of(rel, target)}">Open the {CALC_FOR[target]} calculator <span aria-hidden="true">›</span></a></p>\n<!-- /@runbox -->')
-
-
-# "Which tool should I use?" on the home and Calculators pages: (href, question, answer).
-CHOOSER = [
-    ("calculators/#pensions", "Just my pension amount", "Pick your system and see your monthly pension at any age, and what each extra year of work adds."),
-    ("can-i-retire/", "Am I ready to retire?", "A plain yes, close or not yet in about three minutes, with Social Security at 62, 67 or 70."),
-    ("planner/", "Everything together, with my spouse", "The full retirement planner: your pension, savings and Social Security on one timeline, with dates side by side."),
-]
-CHOOSER_MORE = [("calculators/social-security-calculator/", "Social Security calculator"), ("retirement-checklist/", "Retirement countdown checklist"), ("calculators/", "All calculators")]
-
-
-def chooser(rel, page):
-    rows = "".join(f'\n  <li><a href="{href_of(rel, h)}"><strong>{q}</strong><span>{a}</span></a></li>' for h, q, a in CHOOSER)
-    more = " · ".join(f'<a href="{href_of(rel, h)}">{t}</a>' for h, t in CHOOSER_MORE if h != page)
-    return f'<!-- @chooser -->\n<ul class="chooser">{rows}\n</ul>\n<p class="chooser-more">Also: {more}</p>\n<!-- /@chooser -->'
+            f'<a href="{href_of(rel, "planner/")}#system={target}">Run your {SYSTEM_NAME[target]} numbers in the planner <span aria-hidden="true">›</span></a></p>\n<!-- /@runbox -->')
 
 
 def related(rel, page):
@@ -551,16 +542,24 @@ def guidelist(rel):
     return "\n".join(out)
 
 
-# The questions the Questions page shows first: (guide path, question text).
+# The Questions page: the questions people ask most, in a few groups. Every guide also ends with its own questions.
+# (group, guide path, question text exactly as the guide has it)
 TOP_QUESTIONS = [
-    ("guides/where-to-begin/", "How far ahead should I start planning to retire?"),
-    ("guides/social-security-explained/", "Can I get Social Security and a public pension at the same time?"),
-    ("guides/when-to-start-social-security/", "Can I change my mind after I start Social Security?"),
-    ("guides/where-to-begin/", "What if I retire before 65?"),
-    ("guides/when-to-sign-up-for-medicare/", "Do I have to sign up for Medicare at 65 if I'm retired?"),
-    ("guides/single-life-or-survivor-pension/", "Does my spouse automatically get my pension if I die?"),
-    ("guides/where-to-begin/", "How do I get an official pension estimate?"),
-    ("guides/where-to-begin/", "Do I need a financial adviser?"),
+    ("Getting started", "guides/where-to-begin/", "How far ahead should I start planning to retire?"),
+    ("Getting started", "guides/where-to-begin/", "How do I get an official pension estimate?"),
+    ("Getting started", "guides/where-to-begin/", "What if I retire before 65?"),
+    ("Getting started", "guides/where-to-begin/", "Do I need a financial adviser?"),
+    ("Your pension", "guides/fers-retirement-age/", "What is the earliest I can retire under FERS?"),
+    ("Your pension", "guides/calpers-explained/", "What is the earliest I can retire from CalPERS?"),
+    ("Your pension", "guides/oregon-pers-explained/", "Can I retire from PERS and keep working?"),
+    ("Your pension", "guides/single-life-or-survivor-pension/", "Does my spouse automatically get my pension if I die?"),
+    ("Your pension", "guides/how-pensions-are-taxed/", "Is my whole pension taxable?"),
+    ("Social Security", "guides/social-security-explained/", "Can I get Social Security and a public pension at the same time?"),
+    ("Social Security", "guides/when-to-start-social-security/", "Can I change my mind after I start Social Security?"),
+    ("Social Security", "guides/are-social-security-benefits-taxed/", "Does my pension count toward combined income?"),
+    ("Medicare and health care", "guides/when-to-sign-up-for-medicare/", "Do I have to sign up for Medicare at 65 if I'm retired?"),
+    ("Medicare and health care", "guides/when-to-sign-up-for-medicare/", "Do federal retirees with FEHB need Part B?"),
+    ("Medicare and health care", "guides/medicare-irmaa/", "Will a one-time TSP or IAP lump sum cause IRMAA?"),
 ]
 
 
@@ -574,40 +573,28 @@ def guide_faqs(page_path):
 
 
 def faqhub(rel):
-    """The Questions page: every guide's common questions, grouped like the Guides page. Answers link back to their guide."""
+    """The Questions page: the most-asked questions from the guides, grouped. Answers link back to their guide."""
     def fix(html, page):   # relative links in an answer point from its guide; rewrite them to point from this page
         def one(m):
             target = posixpath.normpath(posixpath.join("/" + page, m.group(1))).lstrip("/")
             return f'href="{rel}{target}{"/" if m.group(1).endswith("/") and target else ""}"'
         return re.sub(r'href="(\.\./[^"#]*)"', one, html)
-    def item(page, title, q, a):
-        return (f'  <details class="qa hub-q"><summary><h3>{q}</h3></summary>\n    {fix(a, page)}\n'
-                f'    <p class="hub-from">From <a href="{href_of(rel, page)}">{title}</a></p>\n  </details>')
     titles = {g[0]: g[2] for g in GUIDES}
-    out = ["<!-- @faqhub -->", '<div class="hub-sections">']
-    top = []
-    for page, q in TOP_QUESTIONS:
+    groups = []
+    for group, page, q in TOP_QUESTIONS:
         a = dict(guide_faqs(page)).get(q)
         if a is None:
             raise SystemExit(f"TOP_QUESTIONS: {q!r} is not in {page}")
-        top.append(item(page, titles[page], q, a))
-    out.append('<section class="hub-sec" id="most-asked">\n<h2>Most asked</h2>\n' + "\n".join(top) + "\n</section>")
-    count = 0
-    for sec in SECTIONS:
-        rows = []
-        for page, section, title, _ in GUIDES:
-            if section != sec:
-                continue
-            for q, a in guide_faqs(page):
-                if (page, q) in TOP_QUESTIONS:
-                    continue
-                rows.append(item(page, title, q, a))
-        if not rows:
-            continue
-        count += len(rows)
-        anchor = re.sub(r"[^a-z]+", "-", sec.lower()).strip("-")
-        out.append(f'<section class="hub-sec" id="{anchor}">\n<h2>{sec}</h2>\n' + "\n".join(rows) + "\n</section>")
+        if not groups or groups[-1][0] != group:
+            groups.append((group, []))
+        groups[-1][1].append(f'  <details class="qa hub-q"><summary><h3>{q}</h3></summary>\n    {fix(a, page)}\n'
+                             f'    <p class="hub-from">From <a href="{href_of(rel, page)}">{titles[page]}</a></p>\n  </details>')
+    out = ["<!-- @faqhub -->", '<div class="hub-sections">']
+    for group, rows in groups:
+        anchor = re.sub(r"[^a-z]+", "-", group.lower()).strip("-")
+        out.append(f'<section class="hub-sec" id="{anchor}">\n<h2>{group}</h2>\n' + "\n".join(rows) + "\n</section>")
     out.append("</div>")
+    out.append(f'<p class="hub-more">Every guide ends with more questions about its topic. <a href="{href_of(rel, "guides/")}">Browse all guides</a>.</p>')
     out.append("<!-- /@faqhub -->")
     return "\n".join(out)
 
@@ -619,9 +606,26 @@ def replace(text, tag, block):
     return pat.sub(lambda m: block, text, count=1)
 
 
+def gsec_peeks(text):
+    """Guide sections fold to their heading plus a peek: the start of the section's own text, rebuilt on every build so it never goes stale."""
+    def one(m):
+        body = m.group(2)
+        txt = " ".join(re.sub(r"<[^>]+>", " ", x) for x in re.findall(r"<(?:p|li|h3)[^>]*>(.*?)</(?:p|li|h3)>", body, re.S))
+        txt = re.sub(r"\s+", " ", html.unescape(txt)).strip()
+        txt = re.sub(r"\(\s+", "(", re.sub(r"\s+([),.;:])", r"\1", txt))
+        first = re.split(r"(?<=[.!?])\s", txt)[0]
+        s = first if len(first) >= 45 else txt
+        if len(s) > 120: s = s[:117].rsplit(" ", 1)[0] + "…"
+        return m.group(1) + html.escape(s, quote=False) + '</span></summary>\n<div class="gsec-body">' + body
+    return re.sub(r'(<span class="gsec-peek">)[^<]*</span></summary>\n<div class="gsec-body">(.*?)(?=\n</div></details>)', one, text, flags=re.S)
+
 def main():
     minify_css()
-    pages = sorted(p for p in ROOT.rglob("index.html") if "tools" not in p.parts and ".git" not in p.parts)
+    for old, new in MOVED.items():
+        d = ROOT / old
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(moved_page(old, new))
+    pages = sorted(p for p in ROOT.rglob("index.html") if "tools" not in p.parts and ".git" not in p.parts and MOVED_MARK not in p.read_text())
     urls = []
     for h, *_ in GUIDES:
         if not (ROOT / h / "index.html").exists():
@@ -633,6 +637,7 @@ def main():
         url = SITE_URL + (path + "/" if path else "")
         text = p.read_text()
         page = path + "/" if path else ""
+        text = gsec_peeks(text)
         text = replace(text, "head", head(rel, url, page, text))
         text = replace(text, "header", header(rel, page))
         text = replace(text, "footer", footer(rel, page))
@@ -652,8 +657,6 @@ def main():
             text = replace(text, "runbox", runbox(rel, page))
         # Old pages had "Reviewed by" after the checked date; the editor is named on the About page only.
         text = re.sub(r'\s*<span class="reviewer">.*?</a></span>', "", text)
-        if "<!-- @chooser -->" in text:
-            text = replace(text, "chooser", chooser(rel, page))
         if "<!-- @guidelist -->" in text:
             text = replace(text, "guidelist", guidelist(rel))
         if "<!-- @faqhub -->" in text:
