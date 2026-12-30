@@ -18,6 +18,7 @@ A page names its menu item with <meta name="nav" content="planner">, and its dat
 <meta name="published" content="2026-10-17"> and <meta name="updated" content="2026-10-18"> (used for Google's
 article dates and the sitemap). 404.html is stamped too, with links that start at the site root.
 """
+import html
 import json
 import pathlib
 import posixpath
@@ -605,6 +606,19 @@ def replace(text, tag, block):
     return pat.sub(lambda m: block, text, count=1)
 
 
+def gsec_peeks(text):
+    """Guide sections fold to their heading plus a peek: the start of the section's own text, rebuilt on every build so it never goes stale."""
+    def one(m):
+        body = m.group(2)
+        txt = " ".join(re.sub(r"<[^>]+>", " ", x) for x in re.findall(r"<(?:p|li|h3)[^>]*>(.*?)</(?:p|li|h3)>", body, re.S))
+        txt = re.sub(r"\s+", " ", html.unescape(txt)).strip()
+        txt = re.sub(r"\(\s+", "(", re.sub(r"\s+([),.;:])", r"\1", txt))
+        first = re.split(r"(?<=[.!?])\s", txt)[0]
+        s = first if len(first) >= 45 else txt
+        if len(s) > 120: s = s[:117].rsplit(" ", 1)[0] + "…"
+        return m.group(1) + html.escape(s, quote=False) + '</span></summary>\n<div class="gsec-body">' + body
+    return re.sub(r'(<span class="gsec-peek">)[^<]*</span></summary>\n<div class="gsec-body">(.*?)(?=\n</div></details>)', one, text, flags=re.S)
+
 def main():
     minify_css()
     for old, new in MOVED.items():
@@ -623,6 +637,7 @@ def main():
         url = SITE_URL + (path + "/" if path else "")
         text = p.read_text()
         page = path + "/" if path else ""
+        text = gsec_peeks(text)
         text = replace(text, "head", head(rel, url, page, text))
         text = replace(text, "header", header(rel, page))
         text = replace(text, "footer", footer(rel, page))

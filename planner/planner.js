@@ -61,7 +61,7 @@
     "drs-surv": ["https://app.leg.wa.gov/WAC/default.aspx?cite=415-02-380", "WAC 415-02-380: DRS survivor options"],
     "cp-charts": [CALPERS.SRC.charts, "CalPERS: Benefit factor charts"],
     "cp-plan": [CALPERS.SRC.plan, "CalPERS: Planning Your Service Retirement"],
-    "cp-limits": [CALPERS.SRC.limits, "CalPERS: 2026 compensation limits"],
+    "cp-limits": [CALPERS.SRC.limits27, "California State Controller: 2027 PEPRA compensation limits"],
     "cs-age": [CALSTRS.SRC.age, "CalSTRS: Age factor"],
     "cs-handbook": [CALSTRS.SRC.handbook, "CalSTRS: Member Handbook 2026"],
     "cs-enh": [CALSTRS.SRC.enh, "CalSTRS: Benefit enhancements (career factor)"],

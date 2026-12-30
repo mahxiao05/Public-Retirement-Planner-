@@ -9,7 +9,8 @@
     f60: "https://www.calpers.ca.gov/documents/local-miscellaneous-member-2-at-60-benefit-factors-pdf/download?inline",
     plan: "https://www.calpers.ca.gov/documents/planning-service-retirement/download",
     limits: "https://www.calpers.ca.gov/employers/policies-and-procedures/circular-letters/200-001-26",
-    pepra: "https://www.calpers.ca.gov/documents/summary-pension-act/download"
+    pepra: "https://www.calpers.ca.gov/documents/summary-pension-act/download",
+    limits27: "https://www.sco.ca.gov/Files-ARD/CASH/FINAL_PEPRA_Pension_Compensation_Limit_Letter_for_2027.pdf"
   };
   // Each row is one age: the factor (in %) at the exact year, 1/4, 1/2 and 3/4. The last row holds from then on.
   var F = {
@@ -18,7 +19,7 @@
     "2@60": { first: 50, named: 60, rows: { 50: [1.092, 1.108, 1.124, 1.140], 51: [1.156, 1.172, 1.190, 1.206], 52: [1.224, 1.242, 1.260, 1.278], 53: [1.296, 1.316, 1.336, 1.356], 54: [1.376, 1.396, 1.418, 1.438], 55: [1.460, 1.482, 1.506, 1.528], 56: [1.552, 1.576, 1.600, 1.626], 57: [1.650, 1.678, 1.704, 1.730], 58: [1.758, 1.786, 1.816, 1.846], 59: [1.874, 1.906, 1.938, 1.970], 60: [2.000, 2.034, 2.068, 2.100], 61: [2.134, 2.168, 2.202, 2.238], 62: [2.272, 2.308, 2.346, 2.382], 63: [2.418, 2.418, 2.418, 2.418] } }
   };
   var NAMES = { "2@62": "PEPRA 2% at 62", "2@55": "classic 2% at 55", "2@60": "classic 2% at 60" };
-  var PEPRA_CAP = 191679;   // 2026 PEPRA limit for jobs not covered by Social Security ($159,733 if covered)
+  var PEPRA_CAP = 198771;   // 2027 PEPRA limit for jobs not covered by Social Security ($165,643 if covered), per the State Controller's 2027 PEPRA limit letter
 
   // Benefit factor (a fraction, like 0.02) at an age in months, using the quarter-year step at or below that age.
   function factor(formula, ageMonths) {
@@ -48,7 +49,7 @@
     r.cutText = r.monthsEarly > 0 ? "At this age your benefit factor would be " + pct3(bf) + " a year, " + Math.round(r.cut * 100) + "% lower than the " + pct3(named) + " you'd get at " + t.named + ". It keeps rising until " + r.top + "."
       : "Your benefit factor would be " + pct3(bf) + " a year" + (age >= r.top * 12 ? ", the highest this formula pays." : ". It keeps rising until " + r.top + ".");
     var src = pepra ? SRC.f62 : inp.formula === "2@55" ? SRC.f55 : SRC.f60;
-    if (r.capped) steps.push(["Final compensation counted: " + money(fc) + " a year", "PEPRA members can't count pay above " + money(PEPRA_CAP) + " a year (2026 limit for jobs without Social Security; " + money(159733) + " if your job pays into Social Security).", SRC.limits, "CalPERS: 2026 compensation limits"]);
+    if (r.capped) steps.push(["Final compensation counted: " + money(fc) + " a year", "PEPRA members can't count pay above " + money(PEPRA_CAP) + " a year (2027 limit for jobs without Social Security; " + money(165643) + " if your job pays into Social Security).", SRC.limits27, "California State Controller: 2027 PEPRA compensation limits"]);
     steps.push(["Benefit factor: " + pct3(bf) + " per year of service", "From CalPERS's " + NAMES[inp.formula] + " chart at age " + Math.floor(age / 12) + (age % 12 >= 3 ? " and " + ["", "a quarter", "a half", "three quarters"][Math.floor((age % 12) / 3)] : "") + ". CalPERS counts your age in quarter years.", src, "CalPERS: " + NAMES[inp.formula] + " benefit factors"]);
     steps.push(["CalPERS pension: " + money(r.base) + " a month", round2(svc) + " years × " + pct3(bf) + " × " + money(fc) + " final compensation ÷ 12. Unmodified allowance, which pays only you.", SRC.plan, "CalPERS: Planning Your Service Retirement"]);
     r.steps = steps;
