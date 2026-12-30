@@ -1,13 +1,13 @@
-// Public Pension Planner: menu bar and reader settings (text size, colors, letters), shared by every page.
+// Public Pension Planner: menu bar and reader settings (colors, letters), shared by every page.
 // The early part of this (applying saved settings before the page paints) is inlined in each page's <head> by tools/build.py.
 (function () {
   var root = document.documentElement;
-  var KEYS = { size: "site-size", theme: "site-theme", font: "site-font" };
+  var KEYS = { theme: "site-theme", font: "site-font" };
+  try { localStorage.removeItem("site-size"); } catch (e) {}   // the text size switch was removed in December 2026
   function set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
   function apply(kind, value) {
     if (kind === "theme") { if (value === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", value); set(KEYS.theme, value === "auto" ? null : value); }
-    if (kind === "size") { root.setAttribute("data-size", value); set(KEYS.size, value); }
     if (kind === "font") { root.setAttribute("data-font", value); set(KEYS.font, value); loadFont(value); }
     sync();
   }
@@ -23,10 +23,9 @@
   }
   function current(kind) {
     if (kind === "theme") return root.getAttribute("data-theme") || "auto";
-    if (kind === "size") return root.getAttribute("data-size") || "1";
     return root.getAttribute("data-font") || "clear";
   }
-  var NAMES = { size: { "1": "Normal text", "2": "Large text", "3": "Largest text" }, theme: { light: "Light colors", dark: "Dark colors" },
+  var NAMES = { theme: { light: "Light colors", dark: "Dark colors" },
     font: { clear: "Easy-to-read letters", book: "Book-style letters", wide: "Wide-spaced letters" } };
   function effectiveTheme() {
     var t = root.getAttribute("data-theme");
@@ -107,7 +106,7 @@
       if (open) { closeGroups(); open.focus(); }
     });
     // Reading-setting icons: each tap moves to the next choice and briefly says which one is on.
-    var NEXT = { size: ["1", "2", "3"], font: ["clear", "book", "wide"] };
+    var NEXT = { font: ["clear", "book", "wide"] };
     var status = document.createElement("div");
     status.className = "quick-status"; status.setAttribute("role", "status"); status.hidden = true;
     document.body.appendChild(status);
