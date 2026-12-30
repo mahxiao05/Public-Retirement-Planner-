@@ -38,6 +38,7 @@
       var k = b.getAttribute("data-cycle"), v = k === "theme" ? effectiveTheme() : current(k);
       b.setAttribute("aria-label", NAMES[k][v] + ". Tap to change.");
     });
+    document.querySelectorAll("[data-show]").forEach(function (el) { var k = el.getAttribute("data-show"); el.textContent = NAMES[k][current(k)]; });
   }
 
   function toggle(btn, target, open) {

@@ -341,6 +341,11 @@ def icon(name):
     return f'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONS[name]}</svg>'
 
 
+# The letter-style switch sits inside the menus (Help panel on wide screens, Menu sheet on phones), not in the top bar.
+LETTERS = ('<button type="button" class="set-btn" data-cycle="font"><span class="set-ico" aria-hidden="true">Aa</span>'
+           '<span class="set-text"><strong>Letter style</strong><span data-show="font">Easy-to-read letters</span></span></button>')
+
+
 def header(rel, page):
     marked = []   # the current page is marked once, even when it appears in several menu groups
     def link(href, inner, cls):
@@ -350,6 +355,7 @@ def header(rel, page):
             marked.append(href)
         return f'<a class="{cls}" href="{href_of(rel, href)}"{here}>{inner}</a>'
     items = []
+    reading = f'\n            <div class="nav-col">\n              <h3>Reading</h3>\n              {LETTERS}\n            </div>'
     for n, entry in enumerate(NAV):
         if len(entry) == 2:
             items.append("      <li>" + link(entry[0], entry[1], "nav-top") + "</li>")
@@ -363,7 +369,7 @@ def header(rel, page):
         items.append(f"""      <li class="nav-group{current}">
         <button type="button" class="nav-top" aria-expanded="false" aria-controls="menu-{n}">{label}<svg class="chev" viewBox="0 0 12 8" aria-hidden="true" focusable="false"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="nav-panel" id="menu-{n}" hidden>
-          <div class="nav-cols">{body}
+          <div class="nav-cols">{body}{reading if label == "Help" else ""}
           </div>
           <p class="nav-all"><a href="{href_of(rel, see[0])}">{see[1]} <span aria-hidden="true">→</span></a></p>
         </div>
@@ -381,7 +387,6 @@ def header(rel, page):
     </nav>
     <div class="quick" role="group" aria-label="Reading settings">
       <button type="button" class="quick-btn" data-cycle="theme" aria-label="Colors"><span class="q-ico" aria-hidden="true"><svg class="q-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><svg class="q-moon" viewBox="0 0 24 24" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></span><span class="q-label">Colors</span></button>
-      <button type="button" class="quick-btn" data-cycle="font" aria-label="Letter style"><span class="q-ico q-font" aria-hidden="true">Aa</span><span class="q-label">Letters</span></button>
     </div>
   </div>
 </header>
@@ -425,6 +430,10 @@ def phone_nav(rel, page):
     <section>
       <h2>Tools</h2>
       <ul class="sheet-more">{more}</ul>
+    </section>
+    <section>
+      <h2>Reading</h2>
+      {LETTERS}
     </section>
   </div>
 </div>"""
