@@ -190,6 +190,23 @@ GUIDES = [
     ('guides/457b-deferred-compensation/', 'Money, taxes and savings', '457(b) deferred compensation plans explained', '2026 457(b) limits, the catch-ups (including the special 3-year one), Roth catch-up rules, penalty-free access and Oregon\'s OSGP.'),
 ]
 GUIDE_PATHS = {g[0] for g in GUIDES}
+# Guides with a photo under the title (tools/og.js puts it on the share picture too). (path: photo name in assets/photos/)
+GUIDE_PHOTOS = {
+    "guides/oregon-pers-explained/": "guide-oregon", "fers/": "guide-fers", "guides/washington-drs-explained/": "guide-washington",
+    "guides/calpers-explained/": "guide-calpers", "guides/calstrs-explained/": "guide-calstrs", "guides/idaho-persi-explained/": "guide-idaho",
+    "guides/social-security-explained/": "home-band",
+}
+# Pages that are not in GUIDES but also get their own share picture. (path: (label, title))
+OG_EXTRA = {"planner/": ("Retirement planner", "When can I retire, and what will I live on?"), "retirement-checklist/": ("Checklist", "Your retirement countdown checklist")}
+
+
+def og_image(page):
+    """The page's own share picture from tools/og.js if there is one, else the site's."""
+    if page in GUIDE_PATHS or page in OG_EXTRA:
+        name = page.rstrip("/").split("/")[-1]
+        if (ROOT / "assets/og" / (name + ".jpg")).exists():
+            return f"{SITE_URL}assets/og/{name}.jpg"
+    return SITE_URL + "assets/og-default.png"
 # Phone tab bar: always on screen below 940px wide. The last tab opens the full menu.
 ICONS = {
     "home": '<path d="M3.5 11 12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>',
@@ -212,8 +229,8 @@ RUNBOX = {
 TABS = [("", "Home", "home"), ("guides/", "Guides", "guides"), ("planner/", "Plan", "plus"), ("retirement-checklist/", "Checklist", "check")]
 
 EARLY = ("(function(){try{var d=document.documentElement,s=localStorage,t=s.getItem('site-theme'),"
-         "z=s.getItem('site-size')||(s.getItem('pers-guide-size')==='1'?'2':null),f=s.getItem('site-font');"
-         "if(t)d.setAttribute('data-theme',t);if(z)d.setAttribute('data-size',z);if(f)d.setAttribute('data-font',f);}catch(e){}})();")
+         "f=s.getItem('site-font');"
+         "if(t)d.setAttribute('data-theme',t);if(f)d.setAttribute('data-font',f);}catch(e){}})();")
 
 
 def meta(text, name):
@@ -241,7 +258,7 @@ def structured(page, url, text):
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", text, re.S)
         data = {"@context": "https://schema.org", "@type": "Article",
                 "headline": re.sub(r"<[^>]+>", "", h1.group(1)).strip() if h1 else title_of(text),
-                "description": meta(text, "description"), "mainEntityOfPage": url, "image": SITE_URL + "assets/og-default.png",
+                "description": meta(text, "description"), "mainEntityOfPage": url, "image": og_image(page),
                 "datePublished": meta(text, "published") or "2026-10-17", "dateModified": meta(text, "updated") or meta(text, "published") or "2026-10-17",
                 "author": EDITOR,
                 "publisher": {"@type": "Organization", "name": "X Ventures LLC", "logo": {"@type": "ImageObject", "url": SITE_URL + "icon-512.png"}}}
@@ -295,7 +312,7 @@ def head(rel, url, page="", text=""):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE_URL}assets/og-default.png">
+<meta property="og:image" content="{og_image(page)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">""" if url else "")
@@ -363,7 +380,6 @@ def header(rel, page):
       </ul>
     </nav>
     <div class="quick" role="group" aria-label="Reading settings">
-      <button type="button" class="quick-btn" data-cycle="size" aria-label="Text size"><span class="q-ico q-size" aria-hidden="true">A<b>A</b></span><span class="q-label">Text size</span></button>
       <button type="button" class="quick-btn" data-cycle="theme" aria-label="Colors"><span class="q-ico" aria-hidden="true"><svg class="q-sun" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><svg class="q-moon" viewBox="0 0 24 24" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></span><span class="q-label">Colors</span></button>
       <button type="button" class="quick-btn" data-cycle="font" aria-label="Letter style"><span class="q-ico q-font" aria-hidden="true">Aa</span><span class="q-label">Letters</span></button>
     </div>
@@ -610,7 +626,8 @@ def gsec_peeks(text):
     """Guide sections fold to their heading plus a peek: the start of the section's own text, rebuilt on every build so it never goes stale."""
     def one(m):
         body = m.group(2)
-        txt = " ".join(re.sub(r"<[^>]+>", " ", x) for x in re.findall(r"<(?:p|li|h3)[^>]*>(.*?)</(?:p|li|h3)>", body, re.S))
+        own = re.sub(r"<figure.*?</figure>", "", body, flags=re.S)   # pictures don't count as the section's text
+        txt = " ".join(re.sub(r"<[^>]+>", " ", x) for x in re.findall(r"<(?:p|li|h3)[^>]*>(.*?)</(?:p|li|h3)>", own, re.S))
         txt = re.sub(r"\s+", " ", html.unescape(txt)).strip()
         txt = re.sub(r"\(\s+", "(", re.sub(r"\s+([),.;:])", r"\1", txt))
         first = re.split(r"(?<=[.!?])\s", txt)[0]
