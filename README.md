@@ -20,7 +20,7 @@ It stamps the shared `<head>`, menu bar, breadcrumbs, footer and phone tab bar i
 
 ## Shared code
 - `assets/site.css`: all shared styles. Edit this file; `tools/build.py` writes the smaller `assets/site.min.css` that pages load. Fonts are self-hosted in `assets/fonts/` (SIL Open Font License); `book.css` and `wide.css` load only when a reader picks those letters. Reader settings are attributes on `<html>`: `data-theme` (light, dark, or none for the device setting) and `data-font` (clear, book, wide).
-- `assets/site.js`: desktop menu, phone menu sheet (opened from the tab bar), reading-setting icons (colors, letters). There is one text size for everyone (`--size` in site.css); readers who need larger text use their browser zoom, print button.
+- `assets/site.js`: desktop menu, phone menu sheet (opened from the tab bar), the Colors switch in the top bar and the letter-style switch inside the Help menu and phone Menu (`LETTERS` in build.py). There is one text size for everyone (`--size` in site.css); readers who need larger text use their browser zoom, print button.
 - `assets/info.js`: the "i" buttons. Put `<button type="button" class="info" data-info="KEY"></button>` next to a term; tapping it opens the explanation for `KEY` from `TOPICS`, with official links, below that line. Scripts that draw results use `SiteInfo.button(KEY)`. Keep the explanations in step with `assets/rules/`.
 - `assets/rules/*.js`: the official rules, one file per system. Each registers on `window.RetirementRules`. To add Washington DRS, add `assets/rules/wa-drs.js`, its question screens in `planner/index.html`, and an adapter in `SYSTEMS` in `planner/planner.js`.
 
